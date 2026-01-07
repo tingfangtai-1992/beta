@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上課多功能小工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0f2f5;
+        }
+
+        .tool-card {
+            display: none;
+        }
+
+        .tool-card.active {
+            display: block;
+        }
+
+        #whiteboard {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        .tab-btn.active {
+            background-color: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導航欄 -->
+    <header class="bg-white shadow-md p-4 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <h1 class="text-2xl font-bold text-blue-600 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18 18.246 18.477 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                上課小助手
+            </h1>
+            <nav class="flex flex-wrap justify-center gap-2">
+                <button onclick="showTool('timer')" class="tab-btn active px-4 py-2 rounded-full font-medium transition-all hover:bg-blue-100" id="btn-timer">倒數計時</button>
+                <button onclick="showTool('picker')" class="tab-btn px-4 py-2 rounded-full font-medium transition-all hover:bg-blue-100" id="btn-picker">隨機抽籤</button>
+                <button onclick="showTool('whiteboard-container')" class="tab-btn px-4 py-2 rounded-full font-medium transition-all hover:bg-blue-100" id="btn-whiteboard-container">簡易白板</button>
+                <button onclick="showTool('notes')" class="tab-btn px-4 py-2 rounded-full font-medium transition-all hover:bg-blue-100" id="btn-notes">課堂筆記</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full">
+        
+        <!-- 倒數計時器 -->
+        <section id="timer" class="tool-card active animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-xl p-8 text-center">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">倒數計時器</h2>
+                <div class="text-8xl md:text-9xl font-mono font-bold text-blue-600 mb-8 tracking-tighter" id="display">
+                    05:00
+                </div>
+                <div class="flex flex-wrap justify-center gap-4 mb-8">
+                    <button onclick="setTimer(1)" class="bg-gray-100 hover:bg-gray-200 px-6 py-2 rounded-lg font-bold transition-colors">1 分鐘</button>
+                    <button onclick="setTimer(3)" class="bg-gray-100 hover:bg-gray-200 px-6 py-2 rounded-lg font-bold transition-colors">3 分鐘</button>
+                    <button onclick="setTimer(5)" class="bg-gray-100 hover:bg-gray-200 px-6 py-2 rounded-lg font-bold transition-colors">5 分鐘</button>
+                    <button onclick="setTimer(10)" class="bg-gray-100 hover:bg-gray-200 px-6 py-2 rounded-lg font-bold transition-colors">10 分鐘</button>
+                </div>
+                <div class="flex justify-center gap-6">
+                    <button id="startStopBtn" onclick="toggleTimer()" class="bg-green-500 hover:bg-green-600 text-white text-xl px-12 py-4 rounded-2xl font-bold shadow-lg transform transition active:scale-95">開始</button>
+                    <button onclick="resetTimer()" class="bg-red-500 hover:bg-red-600 text-white text-xl px-12 py-4 rounded-2xl font-bold shadow-lg transform transition active:scale-95">重設</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 隨機抽籤 -->
+        <section id="picker" class="tool-card animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">隨機抽籤機</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <label class="block text-gray-600 mb-2 font-medium">請輸入名單 (每行一個名字)：</label>
+                        <textarea id="namesInput" class="w-full h-64 p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors" placeholder="王小明&#10;李小華&#10;張大同..."></textarea>
+                    </div>
+                    <div class="flex flex-col justify-center items-center">
+                        <div id="resultDisplay" class="w-full h-48 flex items-center justify-center text-4xl md:text-5xl font-bold text-blue-600 border-4 border-dashed border-blue-200 rounded-2xl mb-6 bg-blue-50">
+                            等待抽籤...
+                        </div>
+                        <button onclick="pickWinner()" class="w-full bg-blue-500 hover:bg-blue-600 text-white text-2xl py-6 rounded-2xl font-bold shadow-lg transform transition active:scale-95">
+                            點擊抽籤！
+                        </button>
+                        <p class="mt-4 text-gray-500 text-sm italic">點擊按鈕，系統會從左側名單隨機挑選一位。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 電子白板 -->
+        <section id="whiteboard-container" class="tool-card animate-fade-in h-[70vh]">
+            <div class="bg-white rounded-2xl shadow-xl p-4 flex flex-col h-full">
+                <div class="flex flex-wrap items-center gap-4 mb-4">
+                    <h2 class="text-xl font-bold text-gray-800 mr-auto">簡易白板</h2>
+                    <input type="color" id="colorPicker" class="h-10 w-10 p-1 rounded cursor-pointer" value="#000000">
+                    <input type="range" id="brushSize" min="1" max="20" value="5" class="w-24">
+                    <button onclick="clearWhiteboard()" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-medium">清除全部</button>
+                </div>
+                <div class="flex-grow border-2 border-gray-100 rounded-xl overflow-hidden bg-white relative">
+                    <canvas id="whiteboard" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 課堂筆記 -->
+        <section id="notes" class="tool-card animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">隨手筆記</h2>
+                    <button onclick="saveNotes()" class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium">儲存到瀏覽器</button>
+                </div>
+                <textarea id="noteContent" class="w-full h-96 p-6 bg-yellow-50 border-none rounded-xl text-lg text-gray-800 focus:ring-2 focus:ring-yellow-200 resize-none shadow-inner" placeholder="在這裡記下今日課程重點..."></textarea>
+                <p id="noteStatus" class="mt-2 text-sm text-gray-500 italic"></p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center p-6 text-gray-400 text-sm">
+        上課小工具 &copy; 2024 - 提升教學效率的好幫手
+    </footer>
+
+    <!-- 通知小方塊 (取代 alert) -->
+    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-black text-white px-6 py-3 rounded-full opacity-0 transition-opacity duration-300 pointer-events-none z-[100]">
+        訊息
+    </div>
+
+    <script>
+        // --- 通用工具 ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2000);
+        }
+
+        function showTool(toolId) {
+            // 隱藏所有工具
+            document.querySelectorAll('.tool-card').forEach(card => card.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            // 顯示選擇的工具
+            document.getElementById(toolId).classList.add('active');
+            document.getElementById('btn-' + toolId).classList.add('active');
+
+            if(toolId === 'whiteboard-container') {
+                initWhiteboard();
+            }
+        }
+
+        // --- 倒數計時器邏輯 ---
+        let timerSeconds = 300;
+        let timerInterval = null;
+        const display = document.getElementById('display');
+        const startStopBtn = document.getElementById('startStopBtn');
+
+        function updateDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function setTimer(mins) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerSeconds = mins * 60;
+            updateDisplay();
+            startStopBtn.textContent = "開始";
+            startStopBtn.classList.remove('bg-yellow-500');
+            startStopBtn.classList.add('bg-green-500');
+        }
+
+        function toggleTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                startStopBtn.textContent = "繼續";
+                startStopBtn.classList.replace('bg-yellow-500', 'bg-green-500');
+            } else {
+                if (timerSeconds <= 0) return;
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    updateDisplay();
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        showToast("時間到！");
+                        // 播放一個簡單的嗶聲
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const osc = audioCtx.createOscillator();
+                        osc.connect(audioCtx.destination);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 1);
+                    }
+                }, 1000);
+                startStopBtn.textContent = "暫停";
+                startStopBtn.classList.replace('bg-green-500', 'bg-yellow-500');
+            }
+        }
+
+        function resetTimer() {
+            setTimer(5);
+        }
+
+        // --- 抽籤機邏輯 ---
+        function pickWinner() {
+            const input = document.getElementById('namesInput').value.trim();
+            const names = input.split('\n').filter(name => name.trim() !== "");
+            const resultDisplay = document.getElementById('resultDisplay');
+
+            if (names.length === 0) {
+                showToast("請先輸入名單！");
+                return;
+            }
+
+            resultDisplay.textContent = "正在抽籤...";
+            resultDisplay.classList.add('animate-pulse');
+
+            let count = 0;
+            const shuffle = setInterval(() => {
+                const tempName = names[Math.floor(Math.random() * names.length)];
+                resultDisplay.textContent = tempName;
+                count++;
+                if (count > 10) {
+                    clearInterval(shuffle);
+                    const finalWinner = names[Math.floor(Math.random() * names.length)];
+                    resultDisplay.textContent = finalWinner;
+                    resultDisplay.classList.remove('animate-pulse');
+                    showToast(`恭喜 ${finalWinner}！`);
+                }
+            }, 100);
+        }
+
+        // --- 白板邏輯 ---
+        let canvas, ctx, isDrawing = false;
+
+        function initWhiteboard() {
+            canvas = document.getElementById('whiteboard');
+            ctx = canvas.getContext('2d');
+            
+            // 調整 Canvas 尺寸
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 滑鼠事件
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+
+            // 觸控事件
+            canvas.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent("mousedown", {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                canvas.dispatchEvent(mouseEvent);
+            }, false);
+
+            canvas.addEventListener('touchmove', (e) => {
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent("mousemove", {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                canvas.dispatchEvent(mouseEvent);
+                e.preventDefault(); // 防止滾動
+            }, false);
+
+            canvas.addEventListener('touchend', () => {
+                const mouseEvent = new MouseEvent("mouseup", {});
+                canvas.dispatchEvent(mouseEvent);
+            }, false);
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.lineWidth = document.getElementById('brushSize').value;
+            ctx.strokeStyle = document.getElementById('colorPicker').value;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+            ctx.beginPath();
+        }
+
+        function clearWhiteboard() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            showToast("白板已清空");
+        }
+
+        // --- 筆記邏輯 ---
+        function saveNotes() {
+            const content = document.getElementById('noteContent').value;
+            localStorage.setItem('class_notes', content);
+            const now = new Date();
+            document.getElementById('noteStatus').textContent = `最後儲存時間：${now.toLocaleTimeString()}`;
+            showToast("筆記已儲存至本地");
+        }
+
+        function loadNotes() {
+            const saved = localStorage.getItem('class_notes');
+            if (saved) {
+                document.getElementById('noteContent').value = saved;
+            }
+        }
+
+        // 初始化
+        window.onload = () => {
+            loadNotes();
+            updateDisplay();
+            // 預設載入時如果螢幕很大可以初始化白板，但通常等切換時再做
+        };
+
+        // 監聽視窗縮放
+        window.onresize = () => {
+            if (document.getElementById('whiteboard-container').classList.contains('active')) {
+                // 如果在白板模式下縮放，需要備份畫布內容
+                const tempImage = canvas.toDataURL();
+                initWhiteboard();
+                const img = new Image();
+                img.onload = () => ctx.drawImage(img, 0, 0);
+                img.src = tempImage;
+            }
+        };
+    </script>
+</body>
+</html>
